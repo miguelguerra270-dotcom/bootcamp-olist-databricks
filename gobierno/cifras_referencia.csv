@@ -1,0 +1,9 @@
+kpi,modulo,descripcion,periodo,cifra_referencia,umbral_pct,validador
+ingresos_validos_total,Comercial,Venta neta de pedidos validos,2016-09 a 2018-10,13494400.74,0.01,gerencia_comercial
+pedidos_validos,Comercial,Pedidos validos con al menos un item,2016-09 a 2018-10,98199,0.00,gerencia_comercial
+ticket_medio,Comercial,Venta neta por pedido valido,2016-09 a 2018-10,137.42,0.01,gerencia_comercial
+ingresos_validos_2017,Comercial,Venta neta de pedidos validos del ano 2017,2017,6108492.27,0.01,gerencia_comercial
+ingresos_validos_2018_08,Comercial,Venta neta de pedidos validos de agosto de 2018,2018-08,848860.10,0.01,gerencia_comercial
+pagos_total,Finanzas,Importe pagado total,2016-09 a 2018-10,16008872.12,0.01,gerencia_comercial
+clientes_unicos,Clientes,Personas distintas,2016-09 a 2018-10,96096,0.00,gerencia_clientes
+pedidos_entregados,Operaciones,Pedidos con fecha de entrega,2016-09 a 2018-10,96476,0.00,gerencia_operaciones

@@ -1,0 +1,308 @@
+# ============================================================
+# CONTRATO DE GOBIERNO · Governance as Code (Nivel 1 -> Nivel 2)
+#
+# La fuente de verdad de la clasificacion. El especialista de
+# gobierno lo redacta (con ayuda de IA si quiere), el equipo lo
+# revisa en un pull request, la CI lo valida y el job olist_carga_diaria
+# lo aplica en Unity Catalog despues de cada refresco:
+#
+#   - etiquetas gobernadas de tabla:   dominio, sensibilidad, owner_negocio, steward
+#   - etiquetas gobernadas de columna: pii, sensibilidad, cde, rls
+#   - comentarios de columna (la descripcion)
+#   - certificacion (etiqueta de sistema) si las validaciones pasan
+#
+# Reglas que comprueba scripts/verificar_gobierno.py (puerta 4):
+#   1. Toda tabla definida en src/pipeline/silver y gold aparece aqui
+#      (bronze es opcional: solo las tablas con datos personales).
+#   2. Toda tabla declara dominio, sensibilidad, owner_negocio y steward.
+#   3. Una columna con pii exige tabla confidencial o restringido.
+#   4. En gold no aparece pii prohibida (direccion, fecha_nacimiento, texto_libre).
+#   5. Todo CDE de gobierno/cde.csv esta marcado cde: si en su columna.
+#   6. Solo se usan valores permitidos de las etiquetas gobernadas.
+# ============================================================
+
+version: 1
+
+etiquetas:
+  sensibilidad: [publico, interno, confidencial, restringido]
+  pii: [nombre, email, telefono, direccion, fecha_nacimiento, identificador, texto_libre]
+  dominio: [comercial, clientes, logistica, finanzas]
+  cde: [si]
+  rls: [estado]
+  owner_negocio: [gerencia_comercial, gerencia_clientes, gerencia_operaciones]
+  steward: [gobierno_comercial, gobierno_clientes, gobierno_logistica]
+
+tablas:
+
+  # ----------------------------------------------------------
+  # BRONZE · solo las tablas con datos personales. El resto de
+  # bronze recibe sus etiquetas de tabla desde source_manifest.csv.
+  # El dato personal en crudo es el que mas se olvida etiquetar.
+  # ----------------------------------------------------------
+  bronze.clientes_crm:
+    dominio: clientes
+    sensibilidad: restringido
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+    columnas:
+      customer_unique_id: {descripcion: Identificador de la persona en Olist, pii: identificador, sensibilidad: confidencial}
+      nombre_completo: {descripcion: Nombre tal como llega del CRM, pii: nombre, sensibilidad: restringido}
+      email: {descripcion: Email tal como llega del CRM, pii: email, sensibilidad: restringido}
+      # OLVIDADO A PROPOSITO (Seccion 08): la heuristica lo detecta, el steward
+      # lo aprueba y despues se descomenta la linea siguiente.
+      # telefono: {descripcion: Telefono tal como llega del CRM, pii: telefono, sensibilidad: restringido}
+      direccion: {descripcion: Direccion tal como llega del CRM, pii: direccion, sensibilidad: restringido}
+      fecha_nacimiento: {descripcion: Fecha de nacimiento como texto, pii: fecha_nacimiento, sensibilidad: restringido}
+
+  bronze.order_reviews:
+    dominio: clientes
+    sensibilidad: restringido
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+    columnas:
+      review_comment_title: {descripcion: Titulo libre del cliente, pii: texto_libre, sensibilidad: restringido}
+      review_comment_message: {descripcion: Comentario libre del cliente, pii: texto_libre, sensibilidad: restringido}
+
+  # ----------------------------------------------------------
+  # SILVER
+  # ----------------------------------------------------------
+  silver.stg_orders:
+    dominio: comercial
+    sensibilidad: interno
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+    columnas:
+      fecha_compra: {descripcion: Fecha y hora de compra del pedido, cde: si}
+      estado_pedido: {descripcion: Estado del pedido en minusculas}
+
+  silver.stg_order_items:
+    dominio: comercial
+    sensibilidad: interno
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+    columnas:
+      precio: {descripcion: Precio del item en reales (DECIMAL 12 2)}
+
+  silver.stg_order_payments:
+    dominio: finanzas
+    sensibilidad: confidencial
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+
+  silver.stg_order_reviews:
+    dominio: clientes
+    sensibilidad: restringido
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+    columnas:
+      titulo_comentario: {descripcion: Titulo libre escrito por el cliente, pii: texto_libre, sensibilidad: restringido}
+      comentario: {descripcion: Comentario libre escrito por el cliente, pii: texto_libre, sensibilidad: restringido}
+
+  silver.stg_customers:
+    dominio: clientes
+    sensibilidad: confidencial
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+    columnas:
+      customer_id: {descripcion: Identificador de la PERSONA (customer_unique_id del origen), pii: identificador, sensibilidad: confidencial}
+      customer_pedido_id: {descripcion: Identificador del cliente dentro del pedido}
+
+  silver.stg_products:
+    dominio: comercial
+    sensibilidad: interno
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+
+  silver.stg_sellers:
+    dominio: logistica
+    sensibilidad: interno
+    owner_negocio: gerencia_operaciones
+    steward: gobierno_logistica
+
+  silver.stg_geolocation:
+    dominio: logistica
+    sensibilidad: publico
+    owner_negocio: gerencia_operaciones
+    steward: gobierno_logistica
+
+  silver.stg_category_translation:
+    dominio: comercial
+    sensibilidad: publico
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+
+  silver.stg_clientes_crm:
+    dominio: clientes
+    sensibilidad: restringido
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+    columnas:
+      customer_id: {descripcion: Identificador de la persona, pii: identificador, sensibilidad: confidencial}
+      nombre_completo: {descripcion: Nombre y apellidos del cliente, pii: nombre, sensibilidad: restringido}
+      email: {descripcion: Correo electronico del cliente, pii: email, sensibilidad: restringido}
+      telefono: {descripcion: Telefono movil con prefijo internacional, pii: telefono, sensibilidad: restringido}
+      direccion: {descripcion: Direccion postal completa, pii: direccion, sensibilidad: restringido}
+      fecha_nacimiento: {descripcion: Fecha de nacimiento, pii: fecha_nacimiento, sensibilidad: restringido}
+      consentimiento_marketing: {descripcion: Autorizacion para contacto comercial}
+
+  silver.int_items_por_pedido:
+    dominio: comercial
+    sensibilidad: interno
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+
+  silver.int_pagos_por_pedido:
+    dominio: finanzas
+    sensibilidad: confidencial
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+
+  silver.int_resenas_por_pedido:
+    dominio: clientes
+    sensibilidad: interno
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+
+  silver.int_pedidos_enriquecidos:
+    dominio: comercial
+    sensibilidad: confidencial
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+    columnas:
+      es_pedido_valido: {descripcion: REGLA 1 - pedido no cancelado ni indisponible}
+      entrega_con_retraso: {descripcion: REGLA 2 - entrega posterior a la fecha estimada}
+      dias_entrega: {descripcion: REGLA 3 - dias entre compra y entrega}
+
+  silver.int_items_enriquecidos:
+    dominio: comercial
+    sensibilidad: interno
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+
+  silver.int_geografia:
+    dominio: logistica
+    sensibilidad: publico
+    owner_negocio: gerencia_operaciones
+    steward: gobierno_logistica
+
+  silver.int_cliente_maestro:
+    dominio: clientes
+    sensibilidad: restringido
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+    columnas:
+      customer_id: {descripcion: Clave maestra de la persona (R1), pii: identificador, sensibilidad: confidencial}
+      nombre_completo: {descripcion: Nombre segun el CRM (R2), pii: nombre, sensibilidad: restringido}
+      email: {descripcion: Email segun el CRM (R2), pii: email, sensibilidad: restringido}
+      telefono: {descripcion: Telefono segun el CRM (R2), pii: telefono, sensibilidad: restringido}
+      estado: {descripcion: Estado del pedido mas reciente (R3)}
+      regla_ubicacion: {descripcion: Regla de supervivencia que decidio la ubicacion (R4)}
+      conflicto_estado: {descripcion: El CRM y el pedido mas reciente discrepan en el estado (R4)}
+
+  silver.sellers_historia:
+    dominio: logistica
+    sensibilidad: interno
+    owner_negocio: gerencia_operaciones
+    steward: gobierno_logistica
+    columnas:
+      __START_AT: {descripcion: Inicio de vigencia de la version}
+      __END_AT: {descripcion: Fin de vigencia; nulo en la version vigente}
+
+  # ----------------------------------------------------------
+  # GOLD · consumo de los tableros, de Genie y de Power BI
+  # ----------------------------------------------------------
+  gold.dim_date:
+    dominio: comercial
+    sensibilidad: publico
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+    certificar: true
+
+  gold.dim_customer:
+    dominio: clientes
+    sensibilidad: restringido
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+    certificar: true
+    columnas:
+      customer_id: {descripcion: Identificador de la persona, pii: identificador, sensibilidad: confidencial, cde: si}
+      nombre_completo: {descripcion: Nombre del cliente (enmascarado para analistas), pii: nombre, sensibilidad: restringido}
+      email: {descripcion: Email del cliente (enmascarado para analistas), pii: email, sensibilidad: restringido}
+      telefono: {descripcion: Telefono del cliente (enmascarado para analistas), pii: telefono, sensibilidad: restringido}
+      estado: {descripcion: Estado federativo de residencia, rls: estado}
+      segmento: {descripcion: Segmento comercial del CRM}
+      consentimiento_marketing: {descripcion: Autorizacion para contacto comercial, cde: si}
+      rango_edad: {descripcion: Rango de edad a 2018-12-31; sustituye a la fecha de nacimiento}
+
+  gold.dim_product:
+    dominio: comercial
+    sensibilidad: interno
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+    certificar: true
+
+  gold.dim_category:
+    dominio: comercial
+    sensibilidad: publico
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+    certificar: true
+
+  gold.dim_seller:
+    dominio: logistica
+    sensibilidad: interno
+    owner_negocio: gerencia_operaciones
+    steward: gobierno_logistica
+    certificar: true
+
+  gold.dim_geography:
+    dominio: logistica
+    sensibilidad: publico
+    owner_negocio: gerencia_operaciones
+    steward: gobierno_logistica
+    certificar: true
+
+  gold.fct_sales:
+    dominio: comercial
+    sensibilidad: confidencial
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+    certificar: true
+    columnas:
+      venta_neta: {descripcion: Precio del item sin flete; medida aditiva, cde: si}
+      coste_flete: {descripcion: Flete del item; medida aditiva}
+      ingreso_total: {descripcion: venta_neta + coste_flete}
+      es_pedido_valido: {descripcion: Atributo de la regla 1; filtrar en el informe, cde: si}
+      estado_pedido: {descripcion: Estado del pedido, cde: si}
+      fecha_compra: {descripcion: Fecha y hora de compra, cde: si}
+      estado_cliente: {descripcion: Estado del cliente; habilita el filtro por region, rls: estado}
+
+  gold.fct_payments:
+    dominio: finanzas
+    sensibilidad: confidencial
+    owner_negocio: gerencia_comercial
+    steward: gobierno_comercial
+    certificar: true
+    columnas:
+      importe_pago: {descripcion: Importe del pago en reales, cde: si}
+      estado_cliente: {descripcion: Estado del cliente; habilita el filtro por region, rls: estado}
+
+  gold.fct_delivery:
+    dominio: logistica
+    sensibilidad: confidencial
+    owner_negocio: gerencia_operaciones
+    steward: gobierno_logistica
+    certificar: true
+    columnas:
+      fecha_entrega: {descripcion: Fecha y hora de entrega al cliente, cde: si}
+      entrega_con_retraso: {descripcion: Regla 2 heredada de silver}
+      estado_cliente: {descripcion: Estado del cliente; habilita el filtro por region, rls: estado}
+
+  gold.fct_reviews:
+    dominio: clientes
+    sensibilidad: interno
+    owner_negocio: gerencia_clientes
+    steward: gobierno_clientes
+    certificar: true
+    columnas:
+      puntuacion: {descripcion: Puntuacion de 1 a 5, cde: si}

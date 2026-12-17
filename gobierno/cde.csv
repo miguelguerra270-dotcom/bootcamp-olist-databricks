@@ -1,0 +1,10 @@
+cde_id,elemento,tabla,columna,criticidad,regla_calidad,steward,justificacion
+CDE-01,Venta neta,gold.fct_sales,venta_neta,alta,Suma igual en bronze silver y gold al centimo,gobierno_comercial,Base de todos los indicadores de ingresos
+CDE-02,Pedido valido,gold.fct_sales,es_pedido_valido,alta,Nunca nulo; calculado solo en int_pedidos_enriquecidos,gobierno_comercial,Define que pedidos cuentan en los tableros
+CDE-03,Fecha de compra,gold.fct_sales,fecha_compra,alta,Cero nulos en silver.stg_orders,gobierno_comercial,Eje temporal de todos los tableros
+CDE-04,Cliente (persona),gold.dim_customer,customer_id,alta,Unico en dim_customer,gobierno_clientes,Recuento de clientes y fidelizacion
+CDE-05,Estado del pedido,gold.fct_sales,estado_pedido,media,Valores dentro de reference_values order_status,gobierno_comercial,Alimenta la regla de pedido valido
+CDE-06,Importe del pago,gold.fct_payments,importe_pago,alta,Suma igual en bronze y gold,gobierno_comercial,Conciliacion con finanzas
+CDE-07,Fecha de entrega,gold.fct_delivery,fecha_entrega,media,Nunca anterior a la fecha de compra,gobierno_logistica,Indicadores de nivel de servicio
+CDE-08,Puntuacion de resena,gold.fct_reviews,puntuacion,media,Entre 1 y 5,gobierno_clientes,Indicador de satisfaccion
+CDE-09,Consentimiento de marketing,gold.dim_customer,consentimiento_marketing,alta,Nunca nulo; false por defecto,gobierno_clientes,Requisito legal para contactar al cliente

@@ -1,0 +1,84 @@
+name: Produccion - Despliegue
+
+# Se despliega al fusionar en main. La carga DIARIA no la programa
+# GitHub: la programa el propio job en Databricks (06:00 America/Guayaquil,
+# activa solo en prod). Este flujo solo publica codigo y lo ejecuta una vez.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'dab/**'
+      - 'resources/**'
+      - 'gobierno/**'
+      - 'databricks.yml'
+  workflow_dispatch:
+    inputs:
+      subir_landing:
+        description: 'Subir los CSV a la landing de produccion (primer despliegue)'
+        type: boolean
+        default: false
+      refresco_completo:
+        description: 'Refresco completo del pipeline (respeta pipelines.reset.allowed = false)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: databricks-workspace
+  cancel-in-progress: false
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+jobs:
+  desplegar:
+    name: Despliegue de produccion
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: produccion          # regla de proteccion: aprobacion manual
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - run: pip install -r requirements-dev.txt
+
+      - uses: databricks/setup-cli@main
+
+      - name: Validar y desplegar
+        run: |
+          databricks bundle validate -t prod
+          databricks bundle deploy -t prod
+
+      - name: Registrar el despliegue (gobierno.deployment_assets)
+        run: |
+          databricks bundle summary -t prod -o json > resumen.json
+          python scripts/registrar_despliegue.py resumen.json prod olist_prod ${{ github.sha }}
+
+      - name: Landing de produccion
+        if: ${{ inputs.subir_landing }}
+        run: ./scripts/subir_landing.sh olist_prod
+
+      - name: Gobierno (idempotente)
+        run: databricks bundle run olist_gobierno -t prod
+
+      # Las tablas con 'pipelines.reset.allowed' = 'false' (la historia
+      # SCD2 y su bronze) sobreviven al refresco completo. Sin esa
+      # propiedad, este paso borraria historia irrecuperable.
+      - name: Refresco completo del pipeline
+        if: ${{ inputs.refresco_completo }}
+        run: databricks bundle run olist_medallion -t prod --full-refresh-all
+
+      - name: Carga, validaciones y aceptacion
+        run: databricks bundle run olist_carga_diaria -t prod --params git_sha=${{ github.sha }}
+
+      - name: Notificar si algo fallo
+        if: failure()
+        run: |
+          echo "El despliegue de produccion ha fallado"
+          echo "Ejecucion: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

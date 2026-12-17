@@ -1,0 +1,25 @@
+# ============================================================
+# Pipeline declarativo (Lakeflow Spark Declarative Pipelines)
+# Bronze -> Silver -> Gold en UN solo pipeline: el motor resuelve
+# el orden leyendo las dependencias entre tablas. No hay DAG que
+# mantener a mano.
+#
+# Free Edition admite un pipeline activo por tipo: el de ci y el de
+# prod no pueden correr a la vez (los workflows lo serializan).
+# ============================================================
+
+resources:
+  pipelines:
+    olist_medallion:
+      name: olist_medallion
+      catalog: ${var.catalogo}
+      schema: bronze              # esquema por defecto; silver y gold se nombran explicitamente
+      serverless: true
+      channel: CURRENT
+      root_path: ../src/pipeline
+      libraries:
+        - glob:
+            include: ../src/pipeline/**
+      configuration:
+        # Se lee en el SQL como ${landing}
+        landing: /Volumes/${var.catalogo}/landing/archivos

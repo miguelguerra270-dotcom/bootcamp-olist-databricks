@@ -1,0 +1,95 @@
+# ============================================================
+# OLIST LAKEHOUSE · Proyecto DAB
+# DAB = Declarative Automation Bundles (antes "Databricks Asset Bundles").
+# Este archivo es el pilar 2 del proyecto: la orquestacion. Declara QUE existe en Databricks y en QUE entorno.
+# Nada se crea a mano en el workspace: si no esta aqui, no existe.
+#
+# Los cinco pilares de un proyecto DAB y donde viven: docs/dab.md
+#
+#   databricks bundle validate -t dev
+#   databricks bundle deploy   -t dev
+#   databricks bundle run olist_carga_diaria -t dev
+# ============================================================
+
+bundle:
+  name: olist_lakehouse
+
+include:
+  - resources/*.yml
+
+# Que viaja al workspace con cada deploy. Los datos NO: suben a la
+# landing con scripts/subir_landing.sh. Sin esta exclusion, cada
+# despliegue copiaria 140 MB de CSV a la carpeta del bundle.
+sync:
+  exclude:
+    - datos/**
+    - img/**
+    - "*.html"
+
+variables:
+  catalogo:
+    description: Catalogo de Unity Catalog del entorno (uno por entorno)
+    default: olist_dev
+
+  warehouse_id:
+    description: SQL warehouse para el dashboard y la consulta de evidencias
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+
+  grupo_ingenieria:
+    description: Construye y opera la plataforma (Nivel 2)
+    default: olist_ingenieria
+
+  grupo_gobierno:
+    description: Especialista y stewards de gobierno (Nivel 1)
+    default: olist_gobierno
+
+  grupo_analistas:
+    description: Consumidores de la capa gold (Nivel 4)
+    default: olist_analistas
+
+  pausa_programacion:
+    description: PAUSED en dev y qa; UNPAUSED solo en prod
+    default: PAUSED
+
+# Quien puede ver, ejecutar y administrar los jobs y el pipeline.
+# Gobierno de la PLATAFORMA declarado como codigo, no con clics.
+# Incluye a quien despliega: es duena de la carpeta del bundle y, si no
+# se declara, la CLI avisa de un permiso "no configurado en el bundle".
+permissions:
+  - user_name: ${workspace.current_user.userName}
+    level: CAN_MANAGE
+  - group_name: ${var.grupo_ingenieria}
+    level: CAN_MANAGE
+  - group_name: ${var.grupo_gobierno}
+    level: CAN_VIEW
+
+targets:
+
+  # Cada estudiante despliega su propia copia. El modo development
+  # antepone "[dev usuario]" a los nombres y pausa las programaciones.
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalogo: olist_dev
+
+  # QA: el entorno de la integracion continua. Lo despliega y valida
+  # azure-pipelines/ci.yml en cada pull request; lo vacia limpieza.yml.
+  qa:
+    mode: development
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/qa
+    variables:
+      catalogo: olist_qa
+
+  # Produccion: una sola copia, en una ruta fija, y la unica con la
+  # programacion activa. En una empresa se despliega con un service
+  # principal; en Free Edition, con el usuario del estudiante.
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
+    variables:
+      catalogo: olist_prod
+      pausa_programacion: UNPAUSED

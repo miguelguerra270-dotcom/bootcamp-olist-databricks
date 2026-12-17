@@ -1,0 +1,56 @@
+# ============================================================
+# Gestion documental (capitulo extra · DAMA: documentos y contenidos)
+# Registra, clasifica y extrae el texto de los archivos del volumen
+# landing.documentos. Se dispara cuando llega un archivo nuevo.
+#
+#   estructura -> registrar -> extraer_texto -> vistas
+# Requiere que olist_gobierno haya cargado gobierno.tipos_documentales.
+# ============================================================
+
+resources:
+  jobs:
+    olist_documental:
+      name: olist_documental
+      max_concurrent_runs: 1
+      tags:
+        proyecto: olist
+        capa: documental
+
+      parameters:
+        - name: catalogo
+          default: ${var.catalogo}
+        - name: ruta_bundle
+          default: ${workspace.file_path}
+
+      trigger:
+        pause_status: ${var.pausa_programacion}
+        file_arrival:
+          url: /Volumes/${var.catalogo}/landing/documentos/
+
+      tasks:
+        - task_key: estructura
+          notebook_task:
+            notebook_path: ../src/comun/ejecutar_sql.py
+            base_parameters:
+              archivos: src/documental/01_tablas_documentales.sql
+
+        # Huella sha256, convencion de nombres, tipo, retencion y estado
+        - task_key: registrar
+          depends_on: [{task_key: estructura}]
+          notebook_task:
+            notebook_path: ../src/comun/ejecutar_sql.py
+            base_parameters:
+              archivos: src/documental/02_registrar_documentos.sql
+
+        # Texto de PDF, DOCX y MD: una vez por contenido distinto
+        - task_key: extraer_texto
+          depends_on: [{task_key: registrar}]
+          notebook_task:
+            notebook_path: ../src/documental/extraer_texto.py
+
+        - task_key: vistas
+          depends_on: [{task_key: extraer_texto}]
+          notebook_task:
+            notebook_path: ../src/comun/ejecutar_sql.py
+            base_parameters:
+              archivos: src/documental/03_vistas_documentales.sql

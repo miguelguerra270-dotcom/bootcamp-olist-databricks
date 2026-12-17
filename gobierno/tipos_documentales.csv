@@ -1,0 +1,6 @@
+tipo,descripcion,formatos_admitidos,formato_archivo,retencion_anios,sensibilidad,dominio,owner_negocio,steward,requiere_firma
+contrato,Contrato marco firmado con un vendedor,pdf,pdf,10,confidencial,comercial,gerencia_comercial,gobierno_comercial,si
+politica,Politica publicada a clientes o vendedores,md|pdf|docx,pdf,10,publico,clientes,gerencia_clientes,gobierno_clientes,no
+manual,Manual o guia interna,docx|pdf,pdf,10,interno,comercial,gerencia_comercial,gobierno_comercial,no
+plantilla,Plantilla editable para generar otros documentos,docx,docx,10,interno,comercial,gerencia_comercial,gobierno_comercial,no
+acta,Acta de comite con acuerdos,pdf,pdf,10,confidencial,comercial,gerencia_operaciones,gobierno_logistica,si

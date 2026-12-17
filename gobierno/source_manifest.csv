@@ -1,0 +1,12 @@
+fuente,tabla_bronze,ruta_landing,archivo,formato,separador,sistema_origen,dominio,owner_negocio,steward,sensibilidad,frecuencia,filas_esperadas,comparacion
+orders,bronze.orders,olist/orders,olist_orders_dataset.csv,csv,coma,Olist (Kaggle),comercial,gerencia_comercial,gobierno_comercial,interno,diaria,99441,igual
+order_items,bronze.order_items,olist/order_items,olist_order_items_dataset.csv,csv,coma,Olist (Kaggle),comercial,gerencia_comercial,gobierno_comercial,interno,diaria,112650,igual
+order_payments,bronze.order_payments,olist/order_payments,olist_order_payments_dataset.csv,csv,coma,Olist (Kaggle),finanzas,gerencia_comercial,gobierno_comercial,confidencial,diaria,103886,igual
+order_reviews,bronze.order_reviews,olist/order_reviews,olist_order_reviews_dataset.csv,csv,coma,Olist (Kaggle),clientes,gerencia_clientes,gobierno_clientes,confidencial,diaria,99224,igual
+customers,bronze.customers,olist/customers,olist_customers_dataset.csv,csv,coma,Olist (Kaggle),clientes,gerencia_clientes,gobierno_clientes,confidencial,diaria,99441,igual
+products,bronze.products,olist/products,olist_products_dataset.csv,csv,coma,Olist (Kaggle),comercial,gerencia_comercial,gobierno_comercial,interno,semanal,32951,igual
+sellers,bronze.sellers,olist/sellers,olist_sellers_dataset.csv,csv,coma,Olist (Kaggle),logistica,gerencia_operaciones,gobierno_logistica,interno,semanal,3095,igual
+geolocation,bronze.geolocation,olist/geolocation,olist_geolocation_dataset.csv,csv,coma,Olist (Kaggle),logistica,gerencia_operaciones,gobierno_logistica,publico,mensual,1000163,igual
+category_translation,bronze.category_translation,olist/category_translation,product_category_name_translation.csv,csv,coma,Olist (Kaggle),comercial,gerencia_comercial,gobierno_comercial,publico,eventual,71,igual
+clientes_crm,bronze.clientes_crm,crm/clientes,clientes_crm.csv,csv,punto y coma,CRM (sintetico),clientes,gerencia_clientes,gobierno_clientes,restringido,diaria,96096,igual
+sellers_cambios,bronze.sellers_cambios,simulacion/sellers_cambios,sellers_cambios_lote_*.csv,csv,coma,Simulacion de cambios,logistica,gerencia_operaciones,gobierno_logistica,interno,diaria,3095,minimo

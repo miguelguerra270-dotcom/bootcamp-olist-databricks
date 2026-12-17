@@ -1,0 +1,84 @@
+# ============================================================
+# La carga diaria: siete tareas, cada una deja evidencia.
+#
+#   preflight -> medallion -> contrato -> consumo -> validaciones
+#                                                 -> aceptacion -> cierre
+#
+# preflight y cierre abren y cierran el registro en
+# gobierno.processing_runs. cierre corre SIEMPRE (run_if: ALL_DONE):
+# un fallo tambien es evidencia.
+# ============================================================
+
+resources:
+  jobs:
+    olist_carga_diaria:
+      name: olist_carga_diaria
+      max_concurrent_runs: 1
+      tags:
+        proyecto: olist
+        capa: medallion
+
+      parameters:
+        - name: catalogo
+          default: ${var.catalogo}
+        - name: target
+          default: ${bundle.target}
+        - name: git_sha
+          default: local
+        - name: ruta_bundle
+          default: ${workspace.file_path}
+
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: America/Guayaquil
+        pause_status: ${var.pausa_programacion}
+
+      tasks:
+        - task_key: preflight
+          notebook_task:
+            notebook_path: ../src/gobierno/preflight.py
+            base_parameters:
+              run_id: "{{job.run_id}}"
+              job: olist_carga_diaria
+
+        - task_key: medallion
+          depends_on: [{task_key: preflight}]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.olist_medallion.id}
+            full_refresh: false
+
+        - task_key: contrato
+          depends_on: [{task_key: medallion}]
+          notebook_task:
+            notebook_path: ../src/gobierno/aplicar_contrato.py
+            base_parameters:
+              run_id: "{{job.run_id}}"
+
+        - task_key: consumo
+          depends_on: [{task_key: contrato}]
+          notebook_task:
+            notebook_path: ../src/comun/ejecutar_sql.py
+            base_parameters:
+              archivos: src/consumo/01_vistas_consumo.sql,src/consumo/02_metric_view_ventas.sql,src/gobierno/04_rls_clasico.sql
+
+        - task_key: validaciones
+          depends_on: [{task_key: consumo}]
+          notebook_task:
+            notebook_path: ../src/calidad/validaciones.py
+            base_parameters:
+              run_id: "{{job.run_id}}"
+
+        - task_key: aceptacion
+          depends_on: [{task_key: validaciones}]
+          notebook_task:
+            notebook_path: ../src/calidad/aceptacion.py
+            base_parameters:
+              run_id: "{{job.run_id}}"
+
+        - task_key: cierre
+          depends_on: [{task_key: aceptacion}]
+          run_if: ALL_DONE
+          notebook_task:
+            notebook_path: ../src/gobierno/cierre.py
+            base_parameters:
+              run_id: "{{job.run_id}}"

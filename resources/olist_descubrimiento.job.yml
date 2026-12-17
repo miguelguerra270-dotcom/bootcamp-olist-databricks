@@ -1,0 +1,31 @@
+# ============================================================
+# Descubrimiento automatizado: diccionario de datos y propuesta de
+# clasificacion. La maquina propone; el steward decide.
+#
+#   diccionario -> proponer_clasificacion  (-> gobierno.review_queue)
+# ============================================================
+
+resources:
+  jobs:
+    olist_descubrimiento:
+      name: olist_descubrimiento
+      max_concurrent_runs: 1
+      tags:
+        proyecto: olist
+        capa: descubrimiento
+
+      parameters:
+        - name: catalogo
+          default: ${var.catalogo}
+        - name: ruta_bundle
+          default: ${workspace.file_path}
+
+      tasks:
+        - task_key: diccionario
+          notebook_task:
+            notebook_path: ../src/descubrimiento/generar_diccionario.py
+
+        - task_key: proponer_clasificacion
+          depends_on: [{task_key: diccionario}]
+          notebook_task:
+            notebook_path: ../src/descubrimiento/proponer_clasificacion.py

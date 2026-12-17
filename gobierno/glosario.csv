@@ -1,0 +1,19 @@
+termino,tipo,definicion,regla_calculo,tabla_columna,owner_negocio,steward
+Pedido,negocio,Compra realizada por un cliente en el marketplace; puede incluir varios items y varios pagos,Una fila por order_id,silver.int_pedidos_enriquecidos.order_id,gerencia_comercial,gobierno_comercial
+Pedido valido,negocio,Pedido que no fue cancelado ni quedo indisponible,estado_pedido NOT IN (canceled; unavailable),silver.int_pedidos_enriquecidos.es_pedido_valido,gerencia_comercial,gobierno_comercial
+Cliente,negocio,Persona que compra; puede tener varios pedidos,customer_unique_id del origen renombrado a customer_id,gold.dim_customer.customer_id,gerencia_clientes,gobierno_clientes
+Cliente-pedido,sistema,Identificador del cliente DENTRO de un pedido; no identifica a la persona,customer_id del origen renombrado a customer_pedido_id,silver.stg_customers.customer_pedido_id,gerencia_clientes,gobierno_clientes
+Venta neta,negocio,Precio de los items vendidos sin flete,SUM(precio) al grano de item,gold.fct_sales.venta_neta,gerencia_comercial,gobierno_comercial
+Coste de flete,negocio,Valor del envio cobrado por item,SUM(flete) al grano de item,gold.fct_sales.coste_flete,gerencia_operaciones,gobierno_logistica
+Ingreso total,negocio,Venta neta mas flete,venta_neta + coste_flete,gold.fct_sales.ingreso_total,gerencia_comercial,gobierno_comercial
+Ticket medio,negocio,Venta neta promedio por pedido valido,SUM(venta_neta) / COUNT(DISTINCT order_id) con es_pedido_valido,consumo.ventas (metric view),gerencia_comercial,gobierno_comercial
+Entrega con retraso,negocio,Pedido entregado despues de la fecha estimada,fecha_entrega > fecha_estimada,gold.fct_delivery.entrega_con_retraso,gerencia_operaciones,gobierno_logistica
+Dias de entrega,negocio,Dias entre la compra y la entrega al cliente,datediff(DAY; fecha_compra; fecha_entrega),gold.fct_delivery.dias_entrega,gerencia_operaciones,gobierno_logistica
+Resena negativa,negocio,Resena con puntuacion de 1 o 2,puntuacion <= 2,gold.fct_reviews.es_resena_negativa,gerencia_clientes,gobierno_clientes
+Categoria,negocio,Categoria de producto traducida al ingles; sin_categoria cuando el origen no la trae,coalesce(categoria_en; categoria_pt; sin_categoria),gold.dim_category.categoria,gerencia_comercial,gobierno_comercial
+Segmento CRM,negocio,Clasificacion comercial del cliente en el CRM,estandar / premium / corporativo,gold.dim_customer.segmento,gerencia_clientes,gobierno_clientes
+Consentimiento de marketing,negocio,El cliente autorizo ser contactado con fines comerciales,true / false del CRM,gold.dim_customer.consentimiento_marketing,gerencia_clientes,gobierno_clientes
+Prefijo postal,sistema,Primeros cinco digitos del codigo postal brasileno (CEP),Texto de cinco digitos,gold.dim_geography.codigo_postal,gerencia_operaciones,gobierno_logistica
+Clave sustituta,sistema,Identificador tecnico de una fila de dimension; hash md5 del valor de negocio,md5(valor),gold.*.*_sk,gerencia_operaciones,gobierno_logistica
+Dato personal (PII),sistema,Dato que identifica o hace identificable a una persona,Etiqueta gobernada pii,silver.stg_clientes_crm.*,gerencia_clientes,gobierno_clientes
+Elemento critico de datos (CDE),sistema,Dato cuyo error invalida una decision o un reporte oficial,Etiqueta gobernada cde = si,gobierno.cde,gerencia_comercial,gobierno_comercial

@@ -1,0 +1,57 @@
+# ============================================================
+# Gobierno como codigo (Niveles 1 y 2): se ejecuta al desplegar y
+# cada vez que cambia algo en gobierno/ o en src/gobierno/.
+# Es idempotente: ejecutarlo dos veces deja el mismo estado.
+# Si alguien cambia una politica a mano, la siguiente ejecucion
+# la devuelve a lo que dice el repositorio.
+#
+#   marco -> etiquetas -> funciones -> politicas
+# ============================================================
+
+resources:
+  jobs:
+    olist_gobierno:
+      name: olist_gobierno
+      max_concurrent_runs: 1
+      tags:
+        proyecto: olist
+        capa: gobierno
+
+      parameters:
+        - name: catalogo
+          default: ${var.catalogo}
+        - name: target
+          default: ${bundle.target}
+        - name: ruta_bundle
+          default: ${workspace.file_path}
+
+      tasks:
+        # Nivel 1 -> tablas: glosario, CDE, RACI, politicas, manifiesto
+        # de fuentes y las nueve tablas de evidencia del Nivel 3
+        - task_key: marco
+          notebook_task:
+            notebook_path: ../src/gobierno/cargar_marco_gobierno.py
+
+        # Nivel 2: etiquetas gobernadas (valores permitidos cerrados)
+        - task_key: etiquetas
+          depends_on: [{task_key: marco}]
+          notebook_task:
+            notebook_path: ../src/comun/ejecutar_sql.py
+            base_parameters:
+              archivos: src/gobierno/01_etiquetas_gobernadas.sql
+
+        # Nivel 2: funciones de mascara y de filtro
+        - task_key: funciones
+          depends_on: [{task_key: etiquetas}]
+          notebook_task:
+            notebook_path: ../src/comun/ejecutar_sql.py
+            base_parameters:
+              archivos: src/gobierno/02_funciones_seguridad.sql
+
+        # Nivel 2: politicas ABAC guiadas por etiquetas
+        - task_key: politicas
+          depends_on: [{task_key: funciones}]
+          notebook_task:
+            notebook_path: ../src/comun/ejecutar_sql.py
+            base_parameters:
+              archivos: src/gobierno/03_politicas_abac.sql

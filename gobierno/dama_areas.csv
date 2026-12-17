@@ -1,0 +1,12 @@
+codigo,area,descripcion,secciones,cobertura
+gobierno,Gobierno de datos,Autoridad y control sobre la gestion de los datos: politicas; roles; decisiones,02;04;08;10;12,fuerte
+arquitectura,Arquitectura de datos,Estructura de los datos y de la plataforma alineada con el negocio,01;03;04,fuerte
+modelado,Modelado y diseno de datos,Modelos conceptuales; logicos y fisicos; grano y relaciones,01;07,fuerte
+almacenamiento,Almacenamiento y operaciones,Ciclo de vida del almacenamiento; respaldo; recuperacion; retencion,13,media
+seguridad,Seguridad de datos,Confidencialidad; privacidad y acceso adecuado,03;08;09,fuerte
+integracion,Integracion e interoperabilidad,Movimiento y consolidacion de datos entre sistemas,05,media
+documental,Gestion documental y de contenidos,Ciclo de vida de documentos y contenido no estructurado,Capitulo extra,capitulo extra
+referencia_maestros,Datos de referencia y maestros,Valores permitidos compartidos y version unica de las entidades clave,06;07,ejercicio
+dwh_bi,Data warehousing y BI,Datos integrados para analisis y decision,07;11,fuerte
+metadatos,Metadatos,Datos sobre los datos: definiciones; linaje; clasificacion,02;08;10,fuerte
+calidad,Calidad de datos,Datos aptos para su uso; medidos y con evidencia,06;10,fuerte

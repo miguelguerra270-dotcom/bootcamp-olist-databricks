@@ -1,0 +1,97 @@
+# ============================================================
+# DAB · DEFINICION DECLARATIVA DE LAS FUENTES (bronze)
+#
+# Una entrada por fuente. Nadie escribe a mano un archivo de
+# src/pipeline/bronze/: se generan desde aqui con la plantilla
+# dab/plantillas/bronze_fuente.sql.tmpl.
+#
+#   python scripts/dab.py nueva-fuente ...   # anade una entrada y genera su SQL
+#   python scripts/dab.py generar            # regenera los 11 archivos de bronze
+#   python scripts/dab.py verificar          # puerta 2 de la CI
+#
+# Cada fuente debe tener tambien su fila (owner, steward, sensibilidad,
+# filas esperadas) en gobierno/source_manifest.csv: la verificacion lo exige.
+# ============================================================
+
+version: 1
+fuentes:
+- tabla: orders
+  origen: Olist / Kaggle
+  archivo: olist_orders_dataset.csv
+  carpeta: olist/orders
+  grano: una fila por pedido
+  clave: [order_id]
+  columnas: [order_id, customer_id, order_status, order_purchase_timestamp, order_approved_at, order_delivered_carrier_date, order_delivered_customer_date, order_estimated_delivery_date]
+- tabla: order_items
+  origen: Olist / Kaggle
+  archivo: olist_order_items_dataset.csv
+  carpeta: olist/order_items
+  grano: una fila por linea de pedido (order_id + order_item_id)
+  clave: [order_id, order_item_id]
+  columnas: [order_id, order_item_id, product_id, seller_id, shipping_limit_date, price, freight_value]
+- tabla: order_payments
+  origen: Olist / Kaggle
+  archivo: olist_order_payments_dataset.csv
+  carpeta: olist/order_payments
+  grano: una fila por pago (order_id + payment_sequential)
+  clave: [order_id]
+  columnas: [order_id, payment_sequential, payment_type, payment_installments, payment_value]
+- tabla: order_reviews
+  origen: Olist / Kaggle
+  archivo: olist_order_reviews_dataset.csv
+  carpeta: olist/order_reviews
+  grano: una fila por resena tal como llega; el origen repite review_id
+  clave: [review_id]
+  columnas: [review_id, order_id, review_score, review_comment_title, review_comment_message, review_creation_date, review_answer_timestamp]
+  multilinea: true
+- tabla: customers
+  origen: Olist / Kaggle
+  archivo: olist_customers_dataset.csv
+  carpeta: olist/customers
+  grano: una fila por cliente-pedido (customer_id)
+  clave: [customer_id]
+  columnas: [customer_id, customer_unique_id, customer_zip_code_prefix, customer_city, customer_state]
+- tabla: products
+  origen: Olist / Kaggle
+  archivo: olist_products_dataset.csv
+  carpeta: olist/products
+  grano: una fila por producto
+  clave: [product_id]
+  columnas: [product_id, product_category_name, product_name_lenght, product_description_lenght, product_photos_qty, product_weight_g, product_length_cm, product_height_cm, product_width_cm]
+- tabla: sellers
+  origen: Olist / Kaggle
+  archivo: olist_sellers_dataset.csv
+  carpeta: olist/sellers
+  grano: una fila por vendedor
+  clave: [seller_id]
+  columnas: [seller_id, seller_zip_code_prefix, seller_city, seller_state]
+- tabla: geolocation
+  origen: Olist / Kaggle
+  archivo: olist_geolocation_dataset.csv
+  carpeta: olist/geolocation
+  grano: una fila por coordenada; un prefijo postal tiene muchas
+  clave: [geolocation_zip_code_prefix]
+  columnas: [geolocation_zip_code_prefix, geolocation_lat, geolocation_lng, geolocation_city, geolocation_state]
+- tabla: category_translation
+  origen: Olist / Kaggle
+  archivo: product_category_name_translation.csv
+  carpeta: olist/category_translation
+  grano: una fila por categoria en portugues
+  clave: [product_category_name]
+  columnas: [product_category_name, product_category_name_english]
+- tabla: clientes_crm
+  origen: CRM exportado a carpeta compartida (sintetico)
+  archivo: clientes_crm.csv
+  carpeta: crm/clientes
+  grano: una fila por persona del CRM (customer_unique_id). Contiene PII
+  clave: [customer_unique_id]
+  columnas: [customer_unique_id, nombre_completo, email, telefono, direccion, fecha_nacimiento, segmento, consentimiento_marketing, fecha_alta_crm]
+  separador: ;
+- tabla: sellers_cambios
+  origen: lotes de cambios de vendedores (simulacion)
+  archivo: sellers_cambios_lote_*.csv
+  carpeta: simulacion/sellers_cambios
+  grano: una fila por version de vendedor recibida (alimenta el SCD tipo 2)
+  clave: [seller_id, actualizado_en]
+  columnas: [seller_id, seller_zip_code_prefix, seller_city, seller_state, actualizado_en]
+  proteger_historia: true

@@ -1,0 +1,26 @@
+dominio_valor,valor,descripcion
+order_status,delivered,Entregado al cliente
+order_status,shipped,Enviado al transportista
+order_status,canceled,Cancelado
+order_status,unavailable,Indisponible
+order_status,invoiced,Facturado
+order_status,processing,En proceso
+order_status,created,Creado
+order_status,approved,Aprobado
+payment_type,credit_card,Tarjeta de credito
+payment_type,boleto,Boleto bancario
+payment_type,voucher,Vale
+payment_type,debit_card,Tarjeta de debito
+payment_type,not_defined,Sin definir
+review_score,1,Muy insatisfecho
+review_score,2,Insatisfecho
+review_score,3,Neutral
+review_score,4,Satisfecho
+review_score,5,Muy satisfecho
+segmento,estandar,Cliente estandar
+segmento,premium,Cliente premium
+segmento,corporativo,Cliente corporativo
+sensibilidad,publico,Puede publicarse
+sensibilidad,interno,Uso interno de la organizacion
+sensibilidad,confidencial,Acceso restringido por rol o region
+sensibilidad,restringido,Datos personales o regulados; acceso minimo

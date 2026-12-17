@@ -1,0 +1,15 @@
+actividad,responsable_R,aprobador_A,consultado_C,informado_I,grupo_lab
+Definir politicas de datos y clasificacion,Especialista de gobierno,Patrocinador ejecutivo,Arquitecto de datos,Ingenieros,olist_gobierno
+Mantener glosario y CDE,Especialista de gobierno,Lider de proyecto,Owners de negocio,Ingenieros,olist_gobierno
+Aprobar etiquetas PII sugeridas por IA (HITL),Especialista de gobierno,Owner de negocio,Ingenieros senior,Lider de proyecto,olist_gobierno
+Implementar etiquetas y politicas ABAC en Unity Catalog,Ingenieros senior,Especialista de gobierno,Arquitecto de datos,Lider de proyecto,olist_ingenieria
+Disenar arquitectura y estandar del bundle,Arquitecto de datos,Lider de proyecto,Ingenieros senior,Especialista de gobierno,olist_ingenieria
+Ingesta de las fuentes criticas a bronze,Ingenieros senior,Lider de proyecto,Arquitecto de datos,Ingenieros junior,olist_ingenieria
+Ingesta de las fuentes restantes a bronze,Ingenieros junior,Ingenieros senior,Arquitecto de datos,Lider de proyecto,olist_ingenieria
+Modelado silver y gold,Ingenieros senior,Arquitecto de datos,Owners de negocio,Especialista de gobierno,olist_ingenieria
+Validar cifras contra las cifras oficiales (QA),Ingenieros senior,Owner de negocio,Especialista de gobierno,Lider de proyecto,olist_ingenieria
+Firmar homologacion (sign-off),Owner de negocio,Patrocinador ejecutivo,Especialista de gobierno,Equipo completo,olist_gobierno
+Desplegar a produccion,Ingenieros senior,Lider de proyecto,Arquitecto de datos,Especialista de gobierno,olist_ingenieria
+Gestionar accesos y grupos,Arquitecto de datos,Especialista de gobierno,Lider de proyecto,Owners de negocio,olist_gobierno
+Revisar auditoria de privilegios mensual,Especialista de gobierno,Lider de proyecto,Arquitecto de datos,Patrocinador ejecutivo,olist_gobierno
+Publicar modelos gold en Genie y Teams,Ingenieros senior,Owner de negocio,Especialista de gobierno,Usuarios de negocio,olist_ingenieria

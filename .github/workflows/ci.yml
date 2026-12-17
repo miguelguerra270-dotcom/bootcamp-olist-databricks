@@ -1,0 +1,80 @@
+name: CI - Pull Request
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'dab/**'
+      - 'resources/**'
+      - 'gobierno/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'databricks.yml'
+      - '.github/workflows/ci.yml'
+
+# Free Edition admite un pipeline activo por tipo: ci y produccion
+# comparten grupo y se ejecutan de uno en uno, sin cancelarse.
+concurrency:
+  group: databricks-workspace
+  cancel-in-progress: false
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+jobs:
+  puertas:
+    name: Cuatro puertas
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Instalar herramientas
+        run: pip install -r requirements-dev.txt
+
+      # ---------- PUERTA 1: estilo del SQL ----------
+      # Segundos, sin tocar Databricks.
+      - name: Puerta 1 - estilo del SQL
+        run: sqlfluff lint src/
+
+      # ---------- PUERTA 2: metodo DAB y gobierno como codigo ----------
+      # Estructura DAB, bronze generado desde la plantilla, contrato completo.
+      # Tambien sin Databricks.
+      - name: Puerta 2 - estructura DAB y contrato de gobierno
+        run: |
+          pytest -q
+          python scripts/dab.py verificar
+          python scripts/verificar_gobierno.py
+
+      # ---------- PUERTA 3: el bundle es valido ----------
+      - uses: databricks/setup-cli@main
+
+      - name: Puerta 3 - validar el bundle
+        run: databricks bundle validate -t ci
+
+      # ---------- PUERTA 4: construir, validar y dejar evidencia ----------
+      # Despliega en olist_ci, ejecuta gobierno y carga completa. La tarea
+      # validaciones termina en rojo ante cualquier FALLA y aceptacion ante
+      # cualquier KPI fuera de umbral: la puerta se cierra sola.
+      - name: Puerta 4 - desplegar en ci
+        run: databricks bundle deploy -t ci
+
+      - name: Puerta 4 - landing de ci
+        run: ./scripts/subir_landing.sh olist_ci
+
+      - name: Puerta 4 - gobierno en ci
+        run: databricks bundle run olist_gobierno -t ci
+
+      - name: Puerta 4 - carga, validaciones y aceptacion en ci
+        run: databricks bundle run olist_carga_diaria -t ci --params git_sha=${{ github.event.pull_request.head.sha }}
+
+      # El entorno ci NO se destruye aqui: es el lado VERDE del despliegue
+      # azul-verde (scripts/azul_verde.sql). Lo vacia limpieza.yml.

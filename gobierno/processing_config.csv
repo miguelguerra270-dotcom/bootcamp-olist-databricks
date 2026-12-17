@@ -1,0 +1,10 @@
+clave,valor,descripcion
+tolerancia_importe,0.00,Diferencia maxima admitida entre capas en el contraste de importes
+umbral_aceptacion_pct,0.01,Diferencia porcentual maxima frente a la cifra de referencia para proponer la firma
+pii_enmascarada_en_gold,nombre|email|telefono,Valores de la etiqueta pii que deben tener mascara ABAC en gold
+pii_prohibida_en_gold,direccion|fecha_nacimiento|texto_libre,Valores de la etiqueta pii que no pueden aparecer en gold
+grupo_analistas,olist_analistas,Grupo al que se aplican las mascaras
+grupo_analistas_region,olist_analistas_sp,Grupo con filtro de filas por estado
+grupo_gobierno,olist_gobierno,Grupo que ve los datos sin mascara
+ventana_reproceso_dias,3,Margen para datos que llegan tarde (referencia para cargas incrementales)
+frescura_horas_aviso,24,Antiguedad maxima de la ultima carga antes de avisar

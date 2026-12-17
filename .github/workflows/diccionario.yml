@@ -1,0 +1,39 @@
+name: Documentacion - Diccionario de datos
+
+# El entregable de la fase de descubrimiento, regenerado cada mes: el
+# diccionario de datos en Excel, publicado como artefacto descargable.
+on:
+  schedule:
+    - cron: '0 8 1 * *'      # dia 1 de cada mes, 08:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: databricks-workspace
+  cancel-in-progress: false
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+jobs:
+  diccionario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+
+      - name: Generar diccionario y propuestas de clasificacion
+        run: databricks bundle run olist_descubrimiento -t prod
+
+      - name: Descargar el Excel mas reciente
+        run: |
+          mkdir -p diccionario
+          ultimo=$(databricks fs ls dbfs:/Volumes/olist_prod/gobierno/documentos/ | grep diccionario_datos | sort | tail -1)
+          databricks fs cp "dbfs:/Volumes/olist_prod/gobierno/documentos/${ultimo}" diccionario/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diccionario-de-datos
+          path: diccionario/*.xlsx
+          retention-days: 90
