@@ -1,0 +1,27 @@
+name: Limpieza - Entorno ci
+
+# Vacia el entorno de integracion continua una vez por semana. Entre
+# propuestas se conserva: es el lado VERDE del azul-verde. Los datos de
+# olist_ci.gobierno (la evidencia) NO se borran: no pertenecen al bundle.
+on:
+  schedule:
+    - cron: '0 7 * * 0'      # domingos 07:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: databricks-workspace
+  cancel-in-progress: false
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - name: Destruir los recursos del target ci
+        run: databricks bundle destroy -t ci --auto-approve

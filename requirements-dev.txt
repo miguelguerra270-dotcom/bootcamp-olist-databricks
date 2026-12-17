@@ -1,0 +1,10 @@
+# Herramientas del equipo local y de la CI. Nada de esto se instala en
+# Databricks: alli el codigo corre en computo serverless.
+databricks-sdk~=0.70
+sqlfluff~=3.5
+pyyaml~=6.0
+pytest~=8.4
+# Opcional: solo para regenerar los documentos del capitulo extra
+# (scripts/generar_documentos.py); el paquete ya los trae generados.
+# reportlab~=4.2
+# python-docx~=1.1

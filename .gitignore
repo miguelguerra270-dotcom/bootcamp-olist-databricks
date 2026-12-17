@@ -1,0 +1,14 @@
+# Bundle
+.databricks/
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+# Credenciales: NUNCA al repositorio
+.databrickscfg
+.env
+*.pem
+# Salidas locales
+diccionario/
+resumen.json
+.DS_Store
